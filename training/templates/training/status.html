@@ -16,7 +16,11 @@
         <ul>
             <li>Only jobs created in the last 3 hours are shown</li>
             <li>This includes jobs they run outside of the context of the course (as we cannot tell which are which.)</li>
+            {% if settings.TIAAS_EXPOSE_USERNAME %}
+            <li>Users are shown with their Galaxy username</li>
+            {% else %}
             <li>The username is essentially random but will be consistent within a one day period</li>
+            {% endif %}
         </ul>
         Refresh:
         <a href="?refresh">Auto</a> |

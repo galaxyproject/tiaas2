@@ -112,6 +112,11 @@ LOGOUT_REDIRECT_URL = "/tiaas/"
 # Expose the username publicly in the status page, rather than an encoded ID.
 TIAAS_EXPOSE_USERNAME = False
 
+# Show the status page only to logged-in Galaxy users whose e-mail matches the
+# training request, or is listed in TIAAS_STATUS_ADMIN_EMAILS.
+TIAAS_STATUS_REQUIRE_LOGIN = False
+TIAAS_STATUS_ADMIN_EMAILS = []
+
 # restrict joining to +/- N hours of event duration
 TIAAS_JOIN_TRAINING_FLEX_HOURS = 12
 
