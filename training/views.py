@@ -10,7 +10,8 @@ from django.urls import reverse
 from django_countries import countries
 
 from .forms import TrainingForm
-from .galaxy import (add_group_user, authenticate, create_group, create_role,
+from .galaxy import (add_group_user, authenticate, authenticated_email,
+                     create_group, create_role,
                      get_groups, get_jobs, get_roles, get_users,
                      get_workflow_invocations)
 from .models import Training
@@ -375,10 +376,34 @@ def _summarize(d):
     return state_summary
 
 
+def _can_view_status(request, trainings):
+    email = authenticated_email(request)
+    if not email:
+        return False
+    allowed = {t.email.lower() for t in trainings}
+    allowed.update(e.lower() for e in settings.TIAAS_STATUS_ADMIN_EMAILS)
+    return email.lower() in allowed
+
+
 def status(request, training_id):
     training_id = training_id.lower()
 
     trainings = Training.objects.all().filter(training_identifier__iexact=training_id)
+
+    if settings.TIAAS_STATUS_REQUIRE_LOGIN and not _can_view_status(request, trainings):
+        return render(
+            request,
+            "training/error.html",
+            {
+                "message": (
+                    "This page is only available to the organiser of the event."
+                    " Log in to Galaxy with the e-mail address used in the"
+                    " training request, then reload this page."
+                ),
+                "host": request.META.get("HTTP_HOST", None),
+            },
+            status=403,
+        )
     any_approved = any([t.processed == "AP" for t in trainings])
 
     if len(trainings) == 0 or not any_approved:

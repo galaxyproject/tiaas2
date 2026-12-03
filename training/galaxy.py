@@ -268,3 +268,32 @@ def authenticate(request):
     user_id = user[0]
 
     return user_id
+
+
+def authenticated_email(request):
+    """Return the e-mail of the Galaxy user logged in with this request, or None."""
+    auth_token = request.COOKIES.get("galaxysession", None)
+    if not auth_token:
+        return None
+
+    try:
+        galaxy_encoded_session_id = codecs.decode(auth_token, "hex")
+        galaxy_session_id = (
+            cipher.decrypt(galaxy_encoded_session_id).decode("utf-8").lstrip("!")
+        )
+    except (ValueError, UnicodeDecodeError):
+        return None
+
+    with connections["galaxy"].cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT galaxy_user.email
+            FROM galaxy_session
+            JOIN galaxy_user ON galaxy_session.user_id = galaxy_user.id
+            WHERE session_key = %s AND galaxy_session.is_valid;
+            """,
+            (galaxy_session_id,),
+        )
+        user = cursor.fetchone()
+
+    return user[0] if user else None
